@@ -1,0 +1,191 @@
+:root {
+  /* Safe area: margins outside the board (from the document's settings; default is macOS). */
+  --safe-top: 64px;
+  --safe-right: 184px;
+  --safe-bottom: 24px;
+  --safe-left: 24px;
+  --cork: #2b1f17;
+  --frame: #e8dcc6;
+  --ink: #2a2320;
+  --accent: #f08a24;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { width: 100vw; height: 100vh; overflow: hidden; }
+
+body {
+  /* Background (bg-* class from the document's settings): textured backgrounds get their colors from variables. */
+  --bg: var(--cork);
+  --spot1: #3a2a1f;
+  --spot2: #35261b;
+  --spot3: #241a13;
+  --vig: #00000073;
+  background-color: var(--bg);
+  /* Texture: two fine speckle layers + a few large blotches + edge vignette */
+  background-image:
+    radial-gradient(ellipse at center, transparent 55%, var(--vig) 100%),
+    radial-gradient(circle at 18% 30%, var(--spot1) 0, transparent 22%),
+    radial-gradient(circle at 72% 64%, var(--spot2) 0, transparent 26%),
+    radial-gradient(circle at 48% 12%, var(--spot3) 0, transparent 18%),
+    radial-gradient(#ffffff0c 1px, transparent 1.6px),
+    radial-gradient(#0000004a 1px, transparent 1.6px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 7px 7px, 5px 5px;
+  background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 3px 2px;
+  font-family: "Caveat", cursive;
+  font-weight: 600;
+}
+
+body.bg-cork-light { --bg: #a57c53; --spot1: #b38a5e; --spot2: #96704a; --spot3: #8b6641; --vig: #00000059; }
+body.bg-chalk { --bg: #212d27; --spot1: #2b3a32; --spot2: #1b2621; --spot3: #2e3d35; }
+body.bg-felt { --bg: #1d2537; --spot1: #253047; --spot2: #19202f; --spot3: #222b40; }
+body.bg-plain {
+  background-color: var(--plain);
+  background-image: radial-gradient(ellipse at center, transparent 55%, var(--vig) 100%);
+  background-size: 100% 100%;
+}
+body.bg-image {
+  background-color: #111;
+  background-image: radial-gradient(ellipse at center, transparent 55%, var(--vig) 100%), linear-gradient(rgba(0, 0, 0, var(--dim)), rgba(0, 0, 0, var(--dim))), var(--bg-image, none);
+  background-size: 100% 100%, 100% 100%, cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+body.bg-novignette { --vig: transparent; }
+
+/* Items are positioned in percent of this area: x, w of its width, y of its height. */
+#board {
+  position: absolute;
+  left: var(--safe-left);
+  top: var(--safe-top);
+  right: var(--safe-right);
+  bottom: var(--safe-bottom);
+}
+
+/* Layers: cards, labels and 2027 (z from layout.js) < strings < pins */
+#strings, #pins { position: absolute; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+#strings { z-index: 20000; }
+#pins { z-index: 40000; }
+#strings .string { fill: none; stroke-linecap: round; }
+#strings .string-shadow { fill: none; stroke: #000; opacity: 0.55; }
+#pins .pin-shadow { fill: #000; opacity: 0.55; }
+#pins .needle-shadow { stroke: #000; opacity: 0.45; stroke-linecap: round; }
+#pins .pin-edge { fill: none; stroke: #00000055; }
+#pins .pin-shine { fill: #fff; opacity: 0.85; }
+
+.item {
+  position: absolute;
+  z-index: 1;
+  transform: rotate(var(--rot)) scale(var(--s, 1));
+  container-type: inline-size;
+}
+
+/* Card: the layer inside the container; all visual styles live here */
+.card { position: relative; }
+/* Points a string can attach to: the middle of the frame's margins */
+.anchor { position: absolute; width: 0; height: 0; }
+.anchor.top { top: 3cqw; left: 50%; }
+.anchor.bottom { bottom: 3cqw; left: 50%; }
+.anchor.left { left: 2.5cqw; top: 45%; }
+.anchor.right { right: 2.5cqw; top: 45%; }
+
+/* Polaroid */
+.polaroid {
+  background: var(--frame);
+  padding: 5cqw 5cqw 0;
+  box-shadow: 0 0.5vw 1.2vw #000000b3, 0 0.1vw 0.2vw #00000080;
+}
+.polaroid .photo { width: 100%; overflow: hidden; background: #f3ede2; }
+.polaroid .photo img { transition: none; width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(0.9) brightness(0.95); }
+.polaroid .photo img.contain { object-fit: contain; padding: 8%; }
+.polaroid .photo img.pixel { image-rendering: pixelated; }
+.polaroid .photo.dark { background: #1d1a17; }
+.polaroid .photo.dark img.contain { padding: 3%; }
+.polaroid .texts > :first-child {
+  color: var(--ink);
+  text-align: center;
+  font-size: max(12cqw, 21px);
+  line-height: 1.05;
+  padding: 3cqw 2cqw 0;
+}
+.polaroid .texts > :not(:first-child) {
+  color: #6b5644;
+  text-align: center;
+  font-size: max(9cqw, 16px);
+  line-height: 1.05;
+  padding: 0.5cqw 2cqw 0;
+}
+.polaroid::after { content: ""; display: block; height: 5cqw; }
+
+/* Paper note */
+.note {
+  background: #d9c79b;
+  background-image: linear-gradient(#0000 0 92%, #00000010 92% 100%);
+  background-size: 100% 13cqw;
+  padding: 12cqw 8cqw 9cqw;
+  box-shadow: 0 0.4vw 0.9vw #000000a6;
+}
+.note .cap { color: #3a2a1c; font-size: max(17cqw, 24px); line-height: 1.1; text-align: center; }
+
+/* Labels and the 2027 text take only the space they need: width comes from content, units are relative to screen width. */
+.item.is-label, .item.is-year { container-type: normal; white-space: nowrap; }
+
+/* Category label: index card with a colored top stripe */
+.label {
+  background: #efe5d2;
+  border-top: 0.3vw solid var(--group);
+  padding: 1.1vw 1.1vw 0.55vw;
+  box-shadow: 0 0.4vw 1vw #000000b3;
+}
+.label .texts > * {
+  color: var(--ink);
+  font-size: 2.2vw;
+  line-height: 1.05;
+  text-align: center;
+  text-decoration: underline;
+  text-decoration-color: var(--group);
+  text-decoration-thickness: 0.15vw;
+  text-underline-offset: 0.35vw;
+}
+.label .anchor.top { top: 0.55vw; }
+
+/* 2027 */
+.year {
+  color: var(--accent);
+  font-size: 6.5vw;
+  line-height: 1;
+  text-shadow: 0 0.3vw 0.6vw #000a;
+}
+
+/* Edit mode (playground) */
+body.editing { user-select: none; }
+body.editing .item { cursor: grab; }
+body.editing .item.selected { outline: 2px dashed #f08a24; outline-offset: 4px; }
+body.editing #pins .pin { pointer-events: all; cursor: move; }
+body.editing #strings .string-hit { fill: none; stroke: transparent; pointer-events: stroke; cursor: ns-resize; }
+body.editing[data-tool="pin"], body.editing[data-tool="pin"] .item { cursor: crosshair; }
+body.editing[data-tool="string"] #pins .pin { cursor: pointer; }
+/* Outside the safe area (menu bar, taskbar, desktop icons, margins) is shown shaded */
+body.editing::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50000;
+  border-style: solid;
+  border-color: #ffffff14;
+  border-width: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+/* Text editing: line style comes from position, so a new line opened with Enter is dimmed automatically */
+body.editing .texts[contenteditable="true"] { outline: 2px solid #f08a24; outline-offset: 2px; cursor: text; user-select: text; }
+body.editing[data-tool="image"] .photo { cursor: move; }
+/* Card without an image: text only */
+.polaroid.no-image .photo { display: none; }
+.polaroid.no-image { padding-top: 3cqw; }
+.polaroid.no-image .texts > :first-child { font-size: max(15cqw, 24px); }
+/* Drag and drop: the card the image will be dropped on */
+body.editing .item.drop-target .card { outline: 3px dashed #f08a24; outline-offset: 3px; }
+/* Pin/string selection */
+body.editing #strings .yarn.selected { filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #f08a24); }
+body.editing #pins .pin.selected { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 5px #f08a24); }
+body.editing .marquee { position: fixed; display: none; z-index: 60000; border: 1.5px dashed #f08a24; background: #f08a2420; pointer-events: none; }

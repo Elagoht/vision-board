@@ -1,0 +1,10 @@
+# Build output
+/vision-board
+/dist/
+
+# Exported boards and wallpapers (personal)
+*.png
+/boards/
+/out/
+
+.DS_Store

@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Vision Board Playground</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #141110; color: #e8dcc6; font: 13px/1.35 -apple-system, system-ui, sans-serif; }
+    body { display: grid; grid-template-rows: auto 1fr auto; grid-template-columns: 1fr 270px; }
+    header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 8px 12px; background: #1f1a17; border-bottom: 1px solid #000; }
+    footer { grid-column: 1 / -1; padding: 6px 12px; opacity: 0.65; background: #1f1a17; border-top: 1px solid #000; }
+    .group { display: flex; gap: 4px; align-items: center; }
+    .group > span { opacity: 0.6; margin-right: 2px; }
+    button, .file { background: #2c2522; color: inherit; border: 1px solid #3d3430; border-radius: 6px; padding: 5px 9px; font: inherit; cursor: pointer; white-space: nowrap; }
+    button:hover, .file:hover { border-color: #6b5a50; }
+    button.on { background: #f08a24; color: #1a1411; border-color: #f08a24; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    button.danger { border-color: #7a2d27; color: #f0a49c; }
+    .file input { display: none; }
+    .swatch { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+    .swatch.on { border-color: #fff; }
+    input[type="color"] { width: 26px; height: 24px; padding: 0; border: 1px solid #3d3430; border-radius: 5px; background: none; cursor: pointer; }
+    #status { margin-left: auto; opacity: 0.7; }
+    #stage { position: relative; overflow: hidden; }
+    iframe { position: absolute; border: 0; transform-origin: 0 0; box-shadow: 0 0 0 1px #000, 0 10px 40px #000; background: #2b1f17; }
+    aside { background: #1b1714; border-left: 1px solid #000; padding: 12px; overflow: auto; }
+    aside h3 { margin: 0 0 10px; font-size: 13px; opacity: 0.8; }
+    aside .row { margin-bottom: 10px; }
+    aside .row > label { display: block; opacity: 0.65; margin-bottom: 3px; }
+    aside textarea { width: 100%; min-height: 70px; background: #2c2522; color: inherit; border: 1px solid #3d3430; border-radius: 6px; padding: 6px; font: 14px/1.3 -apple-system, system-ui, sans-serif; resize: vertical; }
+    aside input[type="range"] { width: 100%; }
+    aside .buttons { display: flex; flex-wrap: wrap; gap: 4px; }
+    aside .thumb { width: 100%; max-height: 120px; object-fit: contain; background: #0d0b0a; border-radius: 6px; display: block; margin-bottom: 6px; }
+    .hint { opacity: 0.55; font-size: 12px; }
+    aside hr { border: 0; border-top: 1px solid #3d3430; margin: 14px 0; }
+    aside select { width: 100%; background: #2c2522; color: inherit; border: 1px solid #3d3430; border-radius: 6px; padding: 4px; }
+    .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .sides label { display: flex; align-items: center; gap: 6px; opacity: 0.85; }
+    .sides input { width: 64px; background: #2c2522; color: inherit; border: 1px solid #3d3430; border-radius: 6px; padding: 3px 5px; }
+    .bgs { display: flex; flex-wrap: wrap; gap: 4px; }
+    .bgs button { display: flex; align-items: center; gap: 5px; }
+    .bgs i { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #0006; display: inline-block; }
+    .bg-thumb { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 6px; display: block; margin-bottom: 6px; }
+    kbd { background: #2c2522; border: 1px solid #3d3430; border-radius: 3px; padding: 0 4px; font: 11px ui-monospace, monospace; }
+    #topicForm { display: none; gap: 4px; align-items: center; }
+    #topicForm.open { display: flex; }
+    #topicForm input[type="text"] { width: 140px; background: #2c2522; color: inherit; border: 1px solid #3d3430; border-radius: 6px; padding: 5px 7px; font: inherit; }
+    pre#log { position: fixed; right: 290px; bottom: 40px; max-width: 520px; max-height: 40vh; overflow: auto; background: #1f1a17; border: 1px solid #3d3430; padding: 10px; border-radius: 6px; display: none; white-space: pre-wrap; z-index: 5; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="group"><span>Screen</span><button data-ratio="16x10">16:10</button><button data-ratio="16x9">16:9</button></div>
+    <div class="group"><button id="undo" title="Undo (Ctrl/⌘+Z)">↶ Undo</button><button id="redo" title="Redo (Ctrl/⌘+Y, ⌘⇧Z)">↷ Redo</button></div>
+    <div class="group"><span>Tool</span>
+      <button data-tool="move">Move (M)</button>
+      <button data-tool="image">Image (I)</button>
+      <button data-tool="pin">Pin (P)</button>
+      <button data-tool="string">String (S)</button>
+    </div>
+    <div class="group" id="colors"><span>Pin</span></div>
+    <div class="group">
+      <button id="settings" title="Safe area and background (in the right panel when nothing is selected)">⚙ Board</button>
+      <button id="addCard">+ Card</button>
+      <label class="file">+ Card with image<input type="file" id="addImageCard" accept="image/*" multiple></label>
+      <button id="addTopic">+ Topic</button>
+      <span id="topicForm"><input type="text" id="topicName" placeholder="Topic name"><input type="color" id="topicColor" value="#5b8def"><button id="topicOk">Add</button></span>
+    </div>
+    <div class="group">
+      <button id="copy" title="Deletes the other ratio's separate edits; that ratio then follows this layout">Sync other ratio to this</button>
+      <button id="export" title="Downloads the layout as JSON and the wallpapers as PNG">Export</button>
+      <label class="file" title="Loads a previously exported JSON">Import<input type="file" id="import" accept="application/json,.json"></label>
+    </div>
+    <div id="status">loading…</div>
+  </header>
+  <div id="stage"><iframe id="frame"></iframe></div>
+  <aside id="panel"></aside>
+  <footer>
+    <b>Move</b>: drag · wheel: rotate (<kbd>⇧</kbd> fine) · <kbd>⌥</kbd>+wheel: size · <kbd>F</kbd>/<kbd>B</kbd> front/back · arrows · double-click: text (<kbd>Enter</kbd> faded next line) · <kbd>⌫</kbd> delete
+    &nbsp;|&nbsp; <b>Image</b>: drag the image, wheel to zoom &nbsp;|&nbsp; <b>Pin</b>: click; with Move, click a pin/string or drag on empty space to select an area, then set color/sag &nbsp;|&nbsp; <b>String</b>: click two pins, wheel over a string for sag
+    &nbsp;|&nbsp; <kbd>⌥</kbd>+click: delete pin/string &nbsp;|&nbsp; hatched edges: safe area (⚙ Board)
+  </footer>
+  <pre id="log"></pre>
+  <script src="store.js"></script>
+  <script>
+    const SIZES = { "16x10": [1920, 1200], "16x9": [1920, 1080] };
+    const EXTRA_COLORS = ["#c8382e", "#4f9a4a", "#e9e4da", "#2b2b2b"];
+    const HINT = "Select a card. Drop an image from your computer onto a card to set its image, or onto empty space to create a new card.";
+    const params = new URLSearchParams(location.search);
+    let ratio = params.get("r") === "16x9" ? "16x9" : "16x10";
+    const $ = (id) => document.getElementById(id);
+    const frame = $("frame"), stage = $("stage"), status = $("status"), log = $("log"), panel = $("panel");
+    let editor = null;
+    let current = { color: "#c8382e", selected: null };
+
+    function fit() {
+      const [w, h] = SIZES[ratio];
+      const r = stage.getBoundingClientRect();
+      const s = Math.min((r.width - 24) / w, (r.height - 24) / h);
+      Object.assign(frame.style, { width: `${w}px`, height: `${h}px`, transform: `scale(${s})`, left: `${(r.width - w * s) / 2}px`, top: `${(r.height - h * s) / 2}px` });
+    }
+    function load() {
+      editor = null;
+      status.textContent = "loading…";
+      document.querySelectorAll("[data-ratio]").forEach((b) => b.classList.toggle("on", b.dataset.ratio === ratio));
+      fit();
+      frame.src = `index.html?r=${ratio}&edit=1&t=${Date.now()}`;
+      history.replaceState(null, "", `?r=${ratio}`);
+    }
+    const focusFrame = () => frame.contentWindow.focus();
+
+    const el = (tag, props = {}, ...kids) => {
+      const e = Object.assign(document.createElement(tag), props);
+      e.append(...kids);
+      return e;
+    };
+    const row = (label, ...kids) => el("div", { className: "row" }, el("label", { textContent: label }), ...kids);
+    const range = (min, max, step, value, onInput) => el("input", { type: "range", min, max, step, value, oninput: (e) => onInput(Number(e.target.value)) });
+    const button = (text, onclick, className = "") => el("button", { textContent: text, onclick, className });
+
+    // Pin colors: topic label colors + a few classic colors + a free color picker.
+    function renderColors() {
+      const box = $("colors");
+      box.querySelectorAll(".swatch, input").forEach((e) => e.remove());
+      const doc = editor?.doc();
+      const topicColors = doc ? Object.values(doc.cards).filter((c) => c.kind === "label" && c.color).map((c) => c.color.toLowerCase()) : [];
+      for (const c of [...new Set([...topicColors, ...EXTRA_COLORS])]) {
+        const b = button("", () => { editor?.setColor(c); focusFrame(); }, "swatch" + (c === current.color ? " on" : ""));
+        b.style.background = c;
+        b.title = c;
+        box.append(b);
+      }
+      box.append(el("input", { type: "color", value: current.color, title: "Other color", oninput: (e) => editor?.setColor(e.target.value) }));
+    }
+
+    // --- Board settings (in the panel when nothing is selected): safe area and background ---
+    const BG_SWATCH = { cork: "#2b1f17", "cork-light": "#a57c53", chalk: "#212d27", felt: "#1d2537" };
+    function renderSettings() {
+      const doc = editor?.doc();
+      if (!doc) return;
+      const { safe, background: bg } = doc.settings;
+      const setSafe = (values) => editor.setSettings({ safe: values });
+      const setBg = (values) => editor.setSettings({ background: values });
+      panel.append(el("hr"), el("h3", { textContent: "Board settings" }));
+
+      // Safe area
+      const preset = el("select", {
+        onchange: (e) => {
+          const p = SAFE_PRESETS[e.target.value];
+          e.target.blur();
+          if (p) setSafe({ preset: e.target.value, top: p.top, right: p.right, bottom: p.bottom, left: p.left });
+        },
+      });
+      for (const [k, p] of Object.entries(SAFE_PRESETS)) preset.append(el("option", { value: k, textContent: p.name, selected: safe.preset === k }));
+      preset.append(el("option", { value: "custom", textContent: "Custom", selected: !(safe.preset in SAFE_PRESETS), disabled: true }));
+      const side = (k, label) =>
+        el("label", {}, label, el("input", {
+          type: "number", min: 0, max: 600, step: 4, value: safe[k],
+          oninput: (e) => {
+            const v = Number(e.target.value);
+            if (!Number.isFinite(v)) return;
+            preset.value = "custom"; // the panel is not redrawn while typing, so the menu is updated here
+            setSafe({ preset: "custom", [k]: Math.max(0, Math.min(600, v)) });
+          },
+        }));
+      panel.append(
+        row("Safe area", preset),
+        el("div", { className: "sides" }, side("top", "Top"), side("right", "Right"), side("bottom", "Bottom"), side("left", "Left")),
+        el("p", { className: "hint", textContent: "In screen points (the wallpaper is 1920 wide). The menu bar, dock/taskbar and desktop icons stay within these margins; the hatched area is outside the board." }),
+      );
+
+      // Background
+      const kinds = el("div", { className: "bgs" });
+      for (const [k, name] of Object.entries(BACKGROUNDS)) {
+        if (k === "image") continue;
+        const b = button("", () => setBg({ kind: k }), bg.kind === k ? "on" : "");
+        const sw = el("i");
+        sw.style.background = k === "plain" ? bg.color : BG_SWATCH[k];
+        b.append(sw, name);
+        kinds.append(b);
+      }
+      const file = el("input", { type: "file", accept: "image/*", hidden: true, onchange: async (e) => {
+        const f = e.target.files[0];
+        e.target.value = "";
+        if (f) { status.textContent = "preparing background image…"; await editor.setBackgroundImage(f); }
+      } });
+      kinds.append(button(bg.image ? "Image" : "Choose image…", () => (bg.image && bg.kind !== "image" ? setBg({ kind: "image" }) : file.click()), bg.kind === "image" ? "on" : ""), file);
+      panel.append(row("Background", kinds));
+      if (bg.kind === "plain") panel.append(row("Color", el("input", { type: "color", value: bg.color, oninput: (e) => setBg({ color: e.target.value }) })));
+      if (bg.kind === "image" && bg.image) {
+        const src = getImage(bg.image);
+        panel.append(
+          el("div", { className: "row" }, ...(src ? [el("img", { className: "bg-thumb", src })] : []),
+            button("Other image…", () => file.click()), " ",
+            button("Remove image", () => setBg({ kind: "cork", image: undefined }), "danger")),
+          row(`Dim (${Math.round((bg.dim ?? 0) * 100)}%)`, range(0, 0.8, 0.01, bg.dim ?? 0.25, (v) => setBg({ dim: v }))),
+        );
+      }
+      panel.append(row("Edges", el("label", {}, el("input", { type: "checkbox", checked: !!bg.vignette, onchange: (e) => setBg({ vignette: e.target.checked }) }), " darken edges")));
+    }
+
+    // --- Properties panel: selected card's text, image, crop, size, angle ---
+    // Selected pins and strings: color and sag.
+    function renderSelection(info) {
+      panel.dataset.id = "selection";
+      panel.replaceChildren(el("h3", { textContent: [info.pins && `${info.pins} pin${info.pins === 1 ? "" : "s"}`, info.strings && `${info.strings} string${info.strings === 1 ? "" : "s"}`].filter(Boolean).join(", ") + " selected" }));
+      if (info.pins) panel.append(row("Pin color", el("input", { type: "color", value: info.pinColor ?? "#c8382e", oninput: (e) => editor.recolor("pins", e.target.value) })));
+      if (info.strings) {
+        panel.append(row("String color", el("input", { type: "color", value: info.stringColor ?? "#c8382e", oninput: (e) => editor.recolor("strings", e.target.value) })));
+        const label = el("label", { textContent: `Sag (${info.sag.toFixed(2)})` });
+        panel.append(el("div", { className: "row" }, label, range(0, 1, 0.01, info.sag, (v) => { label.textContent = `Sag (${v.toFixed(2)})`; editor.setSag(v); })));
+      }
+      panel.append(el("p", { className: "hint", textContent: "Clicking a color in the toolbar recolors everything selected. Drag on empty space to select an area, ⇧ to add to the selection, ⌫ to delete." }));
+      panel.append(row("", button("Delete selected (⌫)", () => editor.deletePinsAndStrings(), "danger")));
+    }
+
+    function renderPanel(sel, selection) {
+      if (holdPanel && sel?.id === panel.dataset.id) return;
+      // While a settings field (number, color, slider) is in use the panel is not redrawn; buttons do redraw it.
+      if (!sel && !selection && panel.dataset.id === "" && panel.contains(document.activeElement) && document.activeElement.matches("input, select, textarea")) return;
+      if (!sel && selection) {
+        if (panel.dataset.id === "selection" && panel.contains(document.activeElement)) return;
+        return renderSelection(selection);
+      }
+      // Don't redraw the panel for the same card while a panel field (text, slider) is in use, so focus and dragging aren't broken.
+      if (sel && sel.id === panel.dataset.id && panel.contains(document.activeElement)) return;
+      panel.dataset.id = sel?.id ?? "";
+      panel.replaceChildren();
+      if (!sel) {
+        panel.append(el("p", { className: "hint", textContent: HINT }));
+        return renderSettings();
+      }
+      const { id, card, pos } = sel;
+      panel.append(el("h3", { textContent: { card: "Card", label: "Topic label", year: "Text" }[card.kind] ?? card.kind }));
+      const text = el("textarea", { value: card.text ?? "", placeholder: "First line bold, following lines faded" });
+      text.oninput = () => editor.patchCard(id, { text: text.value });
+      // It may have been edited inside the card: fetch the current text on focus.
+      text.onfocus = () => { const v = editor.doc().cards[id]?.text ?? ""; if (text.value !== v) text.value = v; };
+      panel.append(row(card.kind === "card" ? "Text (following lines faded)" : "Text", text));
+
+      if (card.kind === "card") {
+        const src = card.image && getImage(card.image);
+        const pickFile = el("input", { type: "file", accept: "image/*" });
+        pickFile.onchange = async () => {
+          const f = pickFile.files[0];
+          if (!f) return;
+          status.textContent = "uploading image…";
+          const imageId = await editor.uploadImage(f);
+          if (imageId) await editor.setImage(id, imageId);
+        };
+        panel.append(row("Image",
+          ...(src ? [el("img", { className: "thumb", src })] : []),
+          el("div", { className: "buttons" },
+            el("label", { className: "file", textContent: src ? "Change image" : "Add image" }, pickFile),
+            ...(src ? [button("Remove image", () => editor.patchCard(id, { image: undefined, zoom: undefined, ox: undefined, oy: undefined }), "danger")] : []),
+          ),
+        ));
+        if (src) {
+          panel.append(row("Fit", el("div", { className: "buttons" },
+            button("Crop", () => editor.patchCard(id, { fit: undefined }), card.fit !== "contain" ? "on" : ""),
+            button("Contain", () => editor.patchCard(id, { fit: "contain" }), card.fit === "contain" ? "on" : ""),
+            button("Fit frame to image", () => editor.fitFrame(id)),
+          )));
+          panel.append(row(`Frame ratio (${(card.aspect ?? 4 / 3).toFixed(2)})`, range(0.4, 2.5, 0.01, card.aspect ?? 4 / 3, (v) => editor.patchCard(id, { aspect: v }))));
+          panel.append(row(`Zoom (${(card.zoom ?? 1).toFixed(2)}×), use the Image tool to pan`, range(1, 5, 0.01, card.zoom ?? 1, (v) => editor.patchCard(id, { zoom: v === 1 ? undefined : v }))));
+          panel.append(row("Appearance", el("label", {}, el("input", { type: "checkbox", checked: !!card.dark, onchange: (e) => editor.patchCard(id, { dark: e.target.checked || undefined }) }), " dark background")));
+        }
+        panel.append(row(`Card size (${(pos.w ?? 12).toFixed(1)}%)`, range(4, 40, 0.1, pos.w ?? 12, (v) => editor.patchPos(id, { w: v }))));
+      } else {
+        if (card.kind === "label") {
+          panel.append(row("Color", el("input", { type: "color", value: card.color ?? "#c8382e", oninput: (e) => { editor.patchCard(id, { color: e.target.value }); renderColors(); } })));
+        }
+        panel.append(row(`Size (${(pos.s ?? 1).toFixed(2)}×)`, range(0.3, 4, 0.01, pos.s ?? 1, (v) => editor.patchPos(id, { s: v }))));
+      }
+      panel.append(row(`Rotate (${(pos.rot ?? 0).toFixed(1)}°)`, range(-45, 45, 0.5, pos.rot ?? 0, (v) => editor.patchPos(id, { rot: v }))));
+      panel.append(row("Layer", el("div", { className: "buttons" }, button("Bring to front (F)", () => editor.bringFront(id)), button("Send to back (B)", () => editor.sendBack(id)))));
+      panel.append(row("", button("Delete card (⌫)", () => editor.deleteSelected(), "danger")));
+    }
+
+    // --- Callbacks from the editor in the iframe ---
+    window.onEditorReady = (api) => {
+      editor = api;
+      editor.setTool("move");
+      editor.setColor(current.color);
+      status.textContent = `${ratio} ready`;
+      renderColors();
+      focusFrame();
+    };
+    let lastSelected = null;
+    window.onEditorState = (s) => {
+      current = s;
+      document.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("on", b.dataset.tool === s.tool));
+      $("undo").disabled = !s.canUndo;
+      $("redo").disabled = !s.canRedo;
+      document.querySelectorAll("#colors .swatch").forEach((b) => b.classList.toggle("on", b.title === s.color));
+      if (s.tool === "string") status.textContent = s.stringFrom ? "click the second pin" : "click the first pin";
+      // When nothing is selected the panel shows board settings, so it is also redrawn when settings change.
+      const key = JSON.stringify([s.selected, s.selection, s.selected || s.selection ? null : editor?.doc().settings]);
+      if (key !== lastSelected) { lastSelected = key; renderPanel(s.selected, s.selection); }
+    };
+    // Save result and storage usage (the board and images live in the browser's localStorage).
+    function showSaved(res) {
+      const u = storageUsage();
+      const mb = (n) => (n / 1024 / 1024).toFixed(1);
+      status.textContent = res.ok ? `saved ${new Date().toLocaleTimeString()} · storage ${mb(u.chars)}/${mb(u.limit)} MB` : `could not save: ${res.error}`;
+      status.style.color = !res.ok || u.ratio > 0.9 ? "#f0a49c" : "";
+      return res.ok;
+    }
+    const save = (doc) => showSaved(editor ? editor.saveNow() : saveDoc(doc));
+    window.onDocChange = (res) => showSaved(res);
+
+    // --- Toolbar ---
+    document.querySelectorAll("[data-ratio]").forEach((b) => (b.onclick = () => { ratio = b.dataset.ratio; load(); }));
+    document.querySelectorAll("[data-tool]").forEach((b) => (b.onclick = () => { editor?.setTool(b.dataset.tool); focusFrame(); }));
+    $("undo").onclick = () => { editor?.undo(); focusFrame(); };
+    $("redo").onclick = () => { editor?.redo(); focusFrame(); };
+    $("settings").onclick = () => editor?.deselect();
+    $("addCard").onclick = () => { editor?.addCard(); focusFrame(); };
+    $("addImageCard").onchange = async (e) => {
+      for (const f of e.target.files) {
+        const imageId = await editor.uploadImage(f);
+        if (!imageId) continue;
+        const id = editor.addCard();
+        editor.patchCard(id, { text: f.name.replace(/\.[^.]+$/, "") });
+        await editor.setImage(id, imageId);
+      }
+      e.target.value = "";
+      focusFrame();
+    };
+    $("addTopic").onclick = () => { $("topicForm").classList.toggle("open"); $("topicName").focus(); };
+    $("topicOk").onclick = () => {
+      const name = $("topicName").value.trim();
+      if (!name || !editor) return;
+      editor.addTopic(name, $("topicColor").value);
+      $("topicName").value = "";
+      $("topicForm").classList.remove("open");
+      renderColors();
+      focusFrame();
+    };
+    $("topicName").onkeydown = (e) => { if (e.key === "Enter") $("topicOk").click(); };
+    $("copy").onclick = async () => {
+      if (!editor) return;
+      const other = ratio === "16x10" ? "16x9" : "16x10";
+      if (!confirm(`Reset the ${other} layout so it fully follows the ${ratio} layout? Any separate edits you made for ${other} will be deleted.`)) return;
+      const doc = editor.doc();
+      doc[other] = { items: {}, pins: [], strings: [] };
+      for (const item of Object.values(doc[ratio].items)) item.own = true;
+      doc[ratio].ownPins = true;
+      if (save(doc)) status.textContent = `${other} now follows the ${ratio} layout`;
+    };
+    const download = (href, name) => { const a = el("a", { href, download: name }); document.body.append(a); a.click(); a.remove(); };
+    // Opens the board at the given ratio in a hidden iframe and renders it to a 2x PNG in the browser.
+    function renderPng(r) {
+      return new Promise((resolve, reject) => {
+        const [w, h] = SIZES[r];
+        const f = el("iframe", { src: `index.html?r=${r}&t=${Date.now()}` });
+        // On screen but transparent and at the bottom: Chrome throttles off-screen or hidden iframes, so the board would never become ready.
+        Object.assign(f.style, { position: "fixed", left: "0", top: "0", width: `${w}px`, height: `${h}px`, border: "0", opacity: "0", pointerEvents: "none", zIndex: "-1" });
+        document.body.append(f);
+        const started = Date.now();
+        const poll = setInterval(async () => {
+          const d = f.contentDocument;
+          if (d?.body?.dataset.ready === "1") {
+            clearInterval(poll);
+            try { resolve(await f.contentWindow.renderBoardPng(2)); } catch (e) { reject(e); } finally { f.remove(); }
+          } else if (Date.now() - started > 20000) {
+            clearInterval(poll); f.remove(); reject(new Error("board failed to load"));
+          }
+        }, 100);
+      });
+    }
+    $("export").onclick = async () => {
+      if (!editor) return;
+      const doc = editor.doc();
+      if (!save(doc)) return;
+      download(URL.createObjectURL(new Blob([JSON.stringify(exportDoc(doc))], { type: "application/json" })), "vision-board.json");
+      try {
+        for (const r of ["16x10", "16x9"]) {
+          status.textContent = `rendering ${r} wallpaper…`;
+          download(URL.createObjectURL(await renderPng(r)), `wallpaper-${r}.png`);
+        }
+        status.textContent = "exported: JSON + 2 PNG";
+      } catch (e) { status.textContent = `PNG export failed: ${e.message}`; }
+    };
+    $("import").onchange = async (e) => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      try {
+        importDoc(JSON.parse(await f.text()));
+        load();
+      } catch (err) { status.textContent = `import failed: ${err.message}`; }
+    };
+    // Shortcuts (including undo) also work while focus is in the toolbar; text fields keep the browser's own undo.
+    document.addEventListener("keydown", (e) => { if (!e.target.closest("input, textarea")) editor?.key(e); });
+    // Pressing anywhere outside the board (panel, toolbar) ends in-card text editing.
+    // The panel is not redrawn meanwhile: otherwise the clicked text field would vanish on click and lose focus
+    // (the text field fetches the current text itself when focused).
+    let holdPanel = false;
+    document.addEventListener("pointerdown", () => {
+      holdPanel = true;
+      try { editor?.endTextEdit(); } finally { holdPanel = false; }
+    }, true);
+    addEventListener("resize", fit);
+    panel.append(el("p", { className: "hint", textContent: HINT }));
+    load();
+  </script>
+</body>
+</html>

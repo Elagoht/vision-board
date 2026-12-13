@@ -24,14 +24,24 @@ That means:
 Requires Go 1.22 or newer. The app (`web/`) is embedded in the binary, so the single file is all you need.
 
 ```sh
-make run                 # http://127.0.0.1:8080
+make run                 # http://127.0.0.1:6758
 make build               # ./vision-board
-./vision-board -addr 0.0.0.0:8080
+./vision-board -addr 0.0.0.0:6758
 ```
 
-Set the listen address with the `-addr` flag or the `VISION_BOARD_ADDR` environment variable (default `127.0.0.1:8080`). The root URL opens the editor.
+Set the listen address with the `-addr` flag or the `VISION_BOARD_ADDR` environment variable (default `127.0.0.1:6758`). The root URL opens the editor.
 
 ## Deploying with systemd
+
+`deploy/install.sh` builds the binary for the server's architecture, copies it over with `scp` and installs it as a systemd service over `ssh` (you need sudo rights on the server). Run it again to upgrade.
+
+```sh
+deploy/install.sh user@server.example.com
+deploy/install.sh --addr 127.0.0.1:9000 --port 2222 user@server.example.com
+deploy/install.sh --uninstall user@server.example.com
+```
+
+Or by hand:
 
 ```sh
 make dist                                            # dist/vision-board-linux-amd64 and -arm64
@@ -41,11 +51,24 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now vision-board
 ```
 
-The service runs as a dynamic user with a read-only file system and a restricted set of system calls. By default it listens on `127.0.0.1:8080` only; put a reverse proxy in front of it for HTTPS. For example, with Caddy:
+The service runs as a dynamic user with a read-only file system and a restricted set of system calls. By default it listens on `127.0.0.1:6758` only, so nothing is exposed directly. Publish it through a Cloudflare Tunnel or a reverse proxy, which also provides HTTPS.
+
+With a Cloudflare Tunnel (`/etc/cloudflared/config.yml`), no inbound port needs to be open:
+
+```yaml
+tunnel: <tunnel-id>
+credentials-file: /etc/cloudflared/<tunnel-id>.json
+ingress:
+  - hostname: board.example.com
+    service: http://127.0.0.1:6758
+  - service: http_status:404
+```
+
+Or with Caddy:
 
 ```text
 board.example.com {
-    reverse_proxy 127.0.0.1:8080
+    reverse_proxy 127.0.0.1:6758
 }
 ```
 
@@ -88,7 +111,7 @@ web/
   editor.js        editing interactions, undo
   store.js         localStorage, image compression, import/export, settings
   export-png.js    in-browser PNG rendering
-deploy/            systemd unit
+deploy/            systemd unit, install script
 scripts/verify.mjs headless Chrome board check (optional)
 ```
 

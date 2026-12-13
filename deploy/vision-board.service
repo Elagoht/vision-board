@@ -7,7 +7,7 @@ Wants=network-online.target
 Type=simple
 ExecStart=/usr/local/bin/vision-board
 # Listening on a local address is enough when a reverse proxy (HTTPS) such as nginx/Caddy sits in front.
-Environment=VISION_BOARD_ADDR=127.0.0.1:8080
+Environment=VISION_BOARD_ADDR=127.0.0.1:6758
 Restart=on-failure
 RestartSec=2s
 

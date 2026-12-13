@@ -2,7 +2,7 @@
 // whether the font loaded and whether any image is broken (errors); whether every item is fully inside the safe zone (warning).
 // The safe zone comes from the board's settings (the #board box). Requires Google Chrome (macOS path, see CHROME below).
 // Usage: start the server first (make run), then
-//   node scripts/verify.mjs "http://127.0.0.1:8080/index.html?r=16x10" [--doc board.json] [--screenshot out.png]
+//   node scripts/verify.mjs "http://127.0.0.1:6758/index.html?r=16x10" [--doc board.json] [--screenshot out.png]
 // With --screenshot, a 2x-scale PNG is captured in the same session once the page is ready and the checks pass.
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, existsSync, rmSync, writeFileSync } from "node:fs";

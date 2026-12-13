@@ -9,7 +9,7 @@ build:
 	CGO_ENABLED=0 go build $(GOFLAGS) -ldflags '$(LDFLAGS)' -o vision-board .
 
 run:
-	go run . -addr 127.0.0.1:8080
+	go run . -addr 127.0.0.1:6758
 
 test:
 	go vet ./...

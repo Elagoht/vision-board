@@ -83,7 +83,7 @@ func serveFile(w http.ResponseWriter, r *http.Request, files fs.FS, name string)
 
 func run(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet("vision-board", flag.ContinueOnError)
-	addr := flags.String("addr", envOr("VISION_BOARD_ADDR", "127.0.0.1:8080"), "address to listen on (env: VISION_BOARD_ADDR)")
+	addr := flags.String("addr", envOr("VISION_BOARD_ADDR", "127.0.0.1:6758"), "address to listen on (env: VISION_BOARD_ADDR)")
 	showVersion := flags.Bool("version", false, "print the version and exit")
 	if err := flags.Parse(args); err != nil {
 		return err
